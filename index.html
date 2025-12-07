@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planimetría Técnica: Proyecto Flux</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #e2e8f0;
+        }
+        .mono {
+            font-family: 'Space Mono', monospace;
+        }
+        .grid-bg {
+            background-size: 40px 40px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        }
+        .marker-transition {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const Icon = ({ name, size = 18, className }) => {
+            const iconRef = useRef(null);
+            useEffect(() => {
+                if (iconRef.current && window.lucide) {
+                    iconRef.current.innerHTML = '';
+                    const i = document.createElement('i');
+                    i.setAttribute('data-lucide', name);
+                    i.setAttribute('width', size);
+                    i.setAttribute('height', size);
+                    iconRef.current.appendChild(i);
+                    window.lucide.createIcons({ root: iconRef.current, attrs: { class: className } });
+                }
+            }, [name, size, className]);
+            return <span ref={iconRef} className={className} style={{ display: 'inline-flex' }} />;
+        };
+
+        const App = () => {
+            const [activeZone, setActiveZone] = useState('habitacion');
+
+            const zones = {
+                habitacion: {
+                    id: 'habitacion',
+                    title: 'ESCENARIO 1: HABITACIÓN',
+                    subtitle: 'Intimidad & Texturas',
+                    dims: '2.5m x 3m',
+                    time: '09:00 AM - 10:30 AM',
+                    shape: 'aspect-[2.5/3]', 
+                    features: { type: 'room', door: 'left-top', window: 'top', bed: 'bottom-left-corner' },
+                    shots_map: [
+                        {
+                            id: 'T1', label: 'T1: Recostada', pos: 'bottom-left-bed',
+                            location_detail: "Cuerpo totalmente sobre la cama, cabeza orientada hacia la esquina inferior izquierda. La modelo yace boca arriba o ligeramente de lado, permitiendo que la luz de la ventana recorra su perfil.",
+                            camera: { id: 'C1', pos: 'top-right-corner', angle: '45deg', lens: '50mm', type: 'Picado Suave' },
+                            lights: [
+                                { id: 'L1.t1', type: 'sun', pos: 'top-center', label: 'Ventana', target: null },
+                                { id: 'L2.t1', type: 'led', pos: 'right-center', label: 'Relleno', target: { id: 'R2.t1', pos: 'left-top', label: 'Pared Blanca' } }
+                            ],
+                            effect: "La luz de la ventana entra rasante desde la cabecera (Norte). Ilumina el perfil superior del rostro, hombros y clavículas. R2 rebota en la pared opuesta para rellenar sombras profundas."
+                        },
+                        {
+                            id: 'T2', label: 'T2: Sentada', pos: 'center-left',
+                            location_detail: "Sentada en el borde de la cama (lado derecho de la cama según el mapa), con los pies apoyados en el suelo hacia el centro de la habitación. Torso girado hacia la cámara.",
+                            camera: { id: 'C2', pos: 'right-center', angle: '0deg', lens: '35mm', type: 'Frontal / Nivel Ojos' },
+                            lights: [
+                                { id: 'L1.t2', type: 'sun', pos: 'top-center', label: 'Ventana', target: null },
+                                { id: 'L2.t2', type: 'led', pos: 'bottom-right', label: 'Relleno Frontal', target: null }
+                            ],
+                            effect: "Split Lighting Natural: La ventana ilumina el lado derecho de su rostro (izquierdo en cámara). El lado izquierdo queda en sombra dramática, suavizada ligeramente por L2."
+                        }
+                    ]
+                },
+                cocina: {
+                    id: 'cocina',
+                    title: 'ESCENARIO 2: COCINA',
+                    subtitle: 'Morning Coffee / Lifestyle',
+                    dims: '2.5m x 3.5m',
+                    time: '10:30 AM - 11:15 AM',
+                    shape: 'aspect-[2.5/3.5]',
+                    features: { type: 'kitchen', door: 'top-right', windowBig: 'left-shifted-down', counter: 'L-shape-bottom-right' },
+                    shots_map: [
+                        {
+                            id: 'T1', label: 'T1: En el Mesón', pos: 'right-center', 
+                            location_detail: "De pie, apoyando la cadera contra el mesón del lavaplatos (Pared Derecha). Cuerpo de perfil mirando hacia el ventanal (Izquierda). Taza de café en manos.",
+                            camera: { id: 'C1', pos: 'top-center', angle: '-45deg', lens: '35mm', type: 'Plano Medio' },
+                            lights: [
+                                { id: 'L1.t1', type: 'led', pos: 'left-bottom', label: 'Principal', target: { id: 'R1.t1', pos: 'right-center', label: 'Cara' } },
+                                { id: 'L2.t1', type: 'led', pos: 'top-left', label: 'Ambiente', target: { id: 'R2.t1', pos: 'center', label: 'Techo' } }
+                            ],
+                            effect: "L1 simula sol directo entrando por el ventanal bajo, golpeando el rostro frontalmente. L2 rebota en el techo central para iluminar el ambiente general de la cocina."
+                        },
+                        {
+                            id: 'T2', label: 'T2: Entrando', pos: 'top-right', 
+                            location_detail: "Parada bajo el marco de la puerta (Esquina superior derecha). Una mano en el marco, cuerpo a medio girar entrando al espacio.",
+                            camera: { id: 'C2', pos: 'bottom-center', angle: '0deg', lens: '50mm', type: 'Plano Entero' },
+                            lights: [
+                                { id: 'L1.t2', type: 'led', pos: 'left-center', label: 'Lateral', target: null }
+                            ],
+                            effect: "Silueta parcial. La luz del ventanal (Izquierda) recorta el perfil izquierdo del cuerpo y la ropa, dejando el lado derecho en penumbra hacia la cámara."
+                        }
+                    ]
+                },
+                pasillo: {
+                    id: 'pasillo',
+                    title: 'ESCENARIO 3: PASILLO',
+                    subtitle: 'Estudio & Anatomía',
+                    dims: '3m x 3m',
+                    time: '11:15 AM - 12:15 PM',
+                    shape: 'aspect-square',
+                    features: { type: 'hall', stairs: 'right-behind', door: 'right-full', windowBig: 'right-full-light' },
+                    shots_map: [
+                        {
+                            id: 'T1', label: 'T1: Centro (Estatua)', pos: 'center',
+                            location_detail: "De pie en el centro exacto del pasillo. Postura erguida, estática, tipo maniquí o estatua clásica. Alejada de las paredes para evitar sombras indeseadas.",
+                            camera: { id: 'C1', pos: 'bottom-left', angle: '45deg', lens: '50mm', type: 'Contrapicado' },
+                            lights: [
+                                { id: 'L1.t1', type: 'led', pos: 'bottom-center', label: 'Principal', target: { id: 'R1.t1', pos: 'center', label: 'Rostro' } },
+                                { id: 'L2.t1', type: 'led', pos: 'top-right', label: 'Recorte', target: { id: 'R2.t1', pos: 'center', label: 'Cabello' } }
+                            ],
+                            effect: "Rembrandt Clásico: L1 crea el volumen principal. El ventanal gigante de la derecha (Escaleras) funciona como un Softbox lateral enorme que separa toda la figura del fondo."
+                        },
+                        {
+                            id: 'T2', label: 'T2: Suelo', pos: 'left-center',
+                            location_detail: "Sentada en el suelo, espalda apoyada contra la pared izquierda. Rodillas flexionadas. Cabeza girada hacia la luz (Derecha).",
+                            camera: { id: 'C2', pos: 'right-center', angle: '0deg', lens: '35mm', type: 'Picado Total' },
+                            lights: [
+                                { id: 'L1.t2', type: 'led', pos: 'right-center', label: 'Suave', target: null }
+                            ],
+                            effect: "Luz cenital/lateral suave proveniente de las escaleras. Baña la parte superior de la cabeza y las rodillas, creando sombras largas dramáticas hacia el suelo."
+                        }
+                    ]
+                },
+                terraza: {
+                    id: 'terraza',
+                    title: 'ESCENARIO 4: TERRAZA',
+                    subtitle: 'Exteriores / Golden Hour',
+                    dims: '3m x 9m',
+                    time: '12:30 PM - 02:30 PM',
+                    shape: 'aspect-[1/3]',
+                    features: { type: 'terrace', park: 'bottom', apts: 'left-border' },
+                    shots_map: [
+                        {
+                            id: 'T1', label: 'T1: Baranda', pos: 'bottom-center',
+                            location_detail: "Apoyada de espaldas contra la baranda del fondo (Sur). Codos sobre la baranda, relajada, recibiendo el sol directamente en la nuca/espalda.",
+                            camera: { id: 'C1', pos: 'top-center', angle: '0deg', lens: '85mm', type: 'Teleobjetivo' },
+                            lights: [
+                                { id: 'L1.t1', type: 'sun', pos: 'bottom-full', label: 'SOL', target: null },
+                                { id: 'L2.t1', type: 'led', pos: 'top-right', label: 'Flash HSS', target: { id: 'R2.t1', pos: 'bottom-center', label: 'Cara' } }
+                            ],
+                            effect: "Contraluz potente (Halo en cabello). El flash frontal (L2) es obligatorio para exponer correctamente la cara sin quemar el fondo."
+                        },
+                        {
+                            id: 'T2', label: 'T2: Caminata', pos: 'center',
+                            location_detail: "Caminando desde el fondo hacia la cámara (Norte). Movimiento natural, brazos sueltos. Justo en la mitad del recorrido.",
+                            camera: { id: 'C2', pos: 'top-left', angle: '30deg', lens: '50mm', type: 'Seguimiento' },
+                            lights: [
+                                { id: 'L2.t2', type: 'led', pos: 'top-center', label: 'Relleno', target: null }
+                            ],
+                            effect: "Luz natural dinámica. El sol ilumina lateral/trasero creando volumen en el movimiento de la ropa."
+                        }
+                    ]
+                }
+            };
+
+            const current = zones[activeZone];
+
+            // RENDERIZADO DE GEOMETRÍA DEL MAPA
+            const renderMapFeatures = (features) => {
+                return (
+                    <>
+                        {/* HABITACIÓN: Puerta Esq Sup Izq */}
+                        {features.door === 'left-top' && (
+                            <div className="absolute left-0 top-0 w-1.5 h-16 bg-slate-900 border-r-2 border-slate-400 z-10">
+                                <span className="absolute left-3 top-2 text-[7px] text-slate-500 whitespace-nowrap">PUERTA</span>
+                                <div className="absolute left-0 top-0 w-10 h-16 border-t border-r border-slate-500 rounded-tr-[100%] opacity-20 pointer-events-none"></div>
+                            </div>
+                        )}
+                        {/* COCINA: Puerta Esq Sup Der */}
+                        {features.door === 'top-right' && (
+                             <div className="absolute top-0 right-0 w-16 h-1.5 bg-slate-900 border-b-2 border-slate-400 z-10">
+                                <span className="absolute top-2 right-2 text-[7px] text-slate-500">PUERTA</span>
+                                <div className="absolute top-0 right-0 w-10 h-10 border-b border-l border-slate-500 rounded-bl-[100%] opacity-20 pointer-events-none"></div>
+                             </div>
+                        )}
+                        {/* PASILLO: Puerta Gigante Derecha */}
+                        {features.door === 'right-full' && (
+                             <div className="absolute top-4 right-0 bottom-4 w-1.5 bg-slate-800 border-l-2 border-dashed border-slate-500 z-10 opacity-50">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[7px] text-slate-500 whitespace-nowrap -rotate-90">ACCESO</span>
+                             </div>
+                        )}
+
+                        {/* VENTANAS */}
+                        {features.window === 'top' && (
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-1.5 bg-blue-400/30 border-b-2 border-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+                                <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[7px] text-blue-400 whitespace-nowrap">VENTANA</span>
+                            </div>
+                        )}
+                        {/* COCINA: Ventanal Izquierdo Abajo */}
+                        {features.windowBig === 'left-shifted-down' && (
+                            <div className="absolute left-0 bottom-4 w-1.5 h-[60%] bg-blue-400/30 border-r-2 border-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.4)]">
+                                <div className="absolute left-4 top-1/2 -translate-y-1/2 -rotate-90 text-[8px] text-blue-400 whitespace-nowrap">VENTANAL</div>
+                            </div>
+                        )}
+                        {/* PASILLO: Luz Derecha */}
+                        {features.windowBig === 'right-full-light' && (
+                            <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-blue-400/20 to-transparent border-l border-blue-400/30">
+                                <div className="absolute right-1 top-1/2 -translate-y-1/2 -rotate-90 text-[8px] text-blue-300 whitespace-nowrap font-bold tracking-widest opacity-80">LUZ NATURAL</div>
+                            </div>
+                        )}
+
+                        {/* MUEBLES */}
+                        {features.bed === 'bottom-left-corner' && (
+                            <div className="absolute bottom-0 left-0 w-3/4 h-3/4 bg-slate-700/50 border-t border-r border-slate-600 rounded-tr-lg pointer-events-none">
+                                <div className="absolute bottom-0 w-full h-2 bg-slate-500"></div>
+                                <div className="absolute bottom-4 left-2 w-10 h-6 bg-slate-400/30 rounded-sm"></div>
+                                <div className="absolute bottom-4 right-10 w-10 h-6 bg-slate-400/30 rounded-sm"></div>
+                                <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[8px] text-slate-500">CAMA</span>
+                            </div>
+                        )}
+
+                        {features.counter === 'L-shape-bottom-right' && (
+                            <>
+                                <div className="absolute bottom-0 right-0 w-[60%] h-12 bg-slate-700/40 border-t border-l border-slate-600">
+                                    <div className="absolute top-2 left-4 w-8 h-8 border border-slate-500 rounded-sm opacity-50 flex flex-wrap gap-1 p-1 justify-center">
+                                        <div className="w-2 h-2 rounded-full border border-slate-400"></div>
+                                        <div className="w-2 h-2 rounded-full border border-slate-400"></div>
+                                        <div className="w-2 h-2 rounded-full border border-slate-400"></div>
+                                        <div className="w-2 h-2 rounded-full border border-slate-400"></div>
+                                    </div>
+                                    <span className="absolute -top-4 left-4 text-[6px] text-slate-500">ESTUFA</span>
+                                </div>
+                                <div className="absolute bottom-0 right-0 w-12 h-[70%] bg-slate-700/40 border-l border-slate-600">
+                                    <div className="absolute top-8 left-2 w-8 h-10 border border-slate-500 rounded-sm opacity-50 flex items-center justify-center text-[6px] -rotate-90">LAV</div>
+                                </div>
+                            </>
+                        )}
+                        
+                        {features.apts === 'left-border' && (
+                            <div className="absolute left-0 top-0 bottom-0 w-4 bg-slate-800 border-r border-slate-600 flex items-center justify-center">
+                                <span className="text-[7px] text-slate-500 -rotate-90 whitespace-nowrap tracking-wider">APARTAMENTOS</span>
+                            </div>
+                        )}
+                        {features.park === 'bottom' && <div className="absolute bottom-0 w-full h-2 bg-gradient-to-t from-green-900/50 to-transparent"></div>}
+                    </>
+                );
+            };
+
+            const getPosClass = (posString) => {
+                const map = {
+                    'top-left': 'top-8 left-8', 'top-left-corner': 'top-2 left-2', 'top-center': 'top-4 left-1/2 -translate-x-1/2', 'top-right': 'top-8 right-8', 'top-right-corner': 'top-2 right-2',
+                    'left-center': 'top-1/2 left-8 -translate-y-1/2', 'left-top': 'top-12 left-4', 'left-bottom': 'bottom-12 left-2',
+                    'center': 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2', 'center-left': 'top-1/2 left-20 -translate-y-1/2',
+                    'right-center': 'top-1/2 right-8 -translate-y-1/2',
+                    'bottom-left': 'bottom-8 left-8', 'bottom-left-bed': 'bottom-12 left-12', 'bottom-center': 'bottom-8 left-1/2 -translate-x-1/2', 'bottom-right': 'bottom-8 right-8',
+                    'bottom-full': '-bottom-8 left-1/2 -translate-x-1/2'
+                };
+                return map[posString] || '';
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 grid-bg pb-20 text-slate-200">
+                    
+                    <nav className="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-blue-600 p-2 rounded">
+                                    <Icon name="camera" className="text-white" />
+                                </div>
+                                <div>
+                                    <h1 className="font-bold text-white text-sm md:text-lg tracking-wide">PLANIMETRÍA: FLUX DATASET</h1>
+                                    <div className="text-[10px] text-blue-400 mono">RODAJE MULTI-TOMA</div>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-7xl mx-auto px-4 pt-6">
+                        
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-6">
+                            {Object.values(zones).map((zone) => (
+                                <button
+                                    key={zone.id}
+                                    onClick={() => setActiveZone(zone.id)}
+                                    className={`p-4 text-left border rounded transition-all duration-300 relative overflow-hidden group ${
+                                        activeZone === zone.id 
+                                        ? 'bg-blue-900/20 border-blue-500 ring-1 ring-blue-500' 
+                                        : 'bg-slate-800 border-slate-700 hover:bg-slate-700 hover:border-slate-600'
+                                    }`}
+                                >
+                                    <div className="text-[10px] mono text-slate-400 mb-1">{zone.time}</div>
+                                    <div className={`font-bold text-sm md:text-base ${activeZone === zone.id ? 'text-blue-200' : 'text-slate-300'}`}>
+                                        {zone.id.toUpperCase()}
+                                    </div>
+                                    {activeZone === zone.id && <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-cyan-400"></div>}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="grid lg:grid-cols-12 gap-8">
+                            
+                            <div className="lg:col-span-5">
+                                <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 sticky top-24 shadow-2xl">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h3 className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-1 rounded border border-slate-700">MAPA TÁCTICO</h3>
+                                        <span className="text-xs font-bold text-blue-400">{current.dims}</span>
+                                    </div>
+
+                                    <div className="w-full bg-slate-950 rounded-lg p-8 flex items-center justify-center border border-slate-800 relative overflow-hidden min-h-[450px]">
+                                        <div className="absolute inset-0 grid-bg opacity-20"></div>
+
+                                        <div className={`relative bg-slate-800/90 border-2 border-slate-500 shadow-2xl w-full max-w-[320px] ${current.shape}`}>
+                                            
+                                            {renderMapFeatures(current.features)}
+
+                                            {/* RENDERIZADO COMPLETO */}
+                                            {current.shots_map.map((shot) => (
+                                                <React.Fragment key={shot.id}>
+                                                    {/* 1. TOMA (MODELO) */}
+                                                    <div className={`absolute z-20 flex flex-col items-center group ${getPosClass(shot.pos)}`}>
+                                                        <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs cursor-help 
+                                                            ${shot.id === 'T1' ? 'bg-blue-600 border-white text-white z-30 shadow-[0_0_15px_rgba(37,99,235,0.6)]' : 'bg-slate-700 border-slate-400 text-slate-300 opacity-80 z-20'}`}>
+                                                            {shot.id}
+                                                        </div>
+                                                    </div>
+
+                                                    {/* 2. CÁMARA */}
+                                                    <div className={`absolute z-40 flex flex-col items-center ${getPosClass(shot.camera.pos)}`}>
+                                                        <div className="bg-purple-900/80 p-1.5 rounded-full border border-purple-400 shadow-lg group relative">
+                                                            <Icon name="camera" className="text-purple-300" size={14} />
+                                                            <span className="absolute -top-3 -right-3 text-[7px] bg-black px-1 rounded text-purple-200 border border-purple-500/50">{shot.camera.id}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* 3. LUCES & REBOTES */}
+                                                    {shot.lights.map((light) => (
+                                                        <React.Fragment key={light.id}>
+                                                            {/* LUZ */}
+                                                            <div className={`absolute z-30 flex flex-col items-center group ${getPosClass(light.pos)}`}>
+                                                                <div className="relative">
+                                                                    <Icon 
+                                                                        name={light.type === 'sun' ? 'sun' : 'zap'} 
+                                                                        className={`${shot.id === 'T1' ? (light.type === 'sun' ? 'text-yellow-400' : 'text-blue-300') : 'text-slate-500'} transition-colors`} 
+                                                                        size={18} 
+                                                                    />
+                                                                    <span className="absolute -top-2 -right-2 text-[7px] bg-black/50 px-1 rounded text-white">{light.id}</span>
+                                                                </div>
+                                                            </div>
+                                                            {/* REBOTE (COLOR CAMBIADO A FUCSIA PARA VISIBILIDAD) */}
+                                                            {light.target && (
+                                                                <div className={`absolute z-20 flex flex-col items-center ${getPosClass(light.target.pos)}`}>
+                                                                    <div className="w-4 h-4 rounded-full border-2 border-fuchsia-500 flex items-center justify-center bg-fuchsia-500/20 shadow-[0_0_10px_rgba(217,70,239,0.5)]">
+                                                                        <div className="w-1.5 h-1.5 bg-fuchsia-500 rounded-full animate-ping"></div>
+                                                                    </div>
+                                                                    <span className="text-[7px] text-fuchsia-300 bg-black/80 px-1 rounded mt-1 border border-fuchsia-500/50 font-bold">{light.target.id}</span>
+                                                                </div>
+                                                            )}
+                                                        </React.Fragment>
+                                                    ))}
+                                                </React.Fragment>
+                                            ))}
+
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="mt-4 flex flex-wrap gap-3 text-[9px] text-slate-500 mono justify-center border-t border-slate-800 pt-2">
+                                        <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-blue-600"></div> T = Posición Modelo</div>
+                                        <div className="flex items-center gap-1"><Icon name="camera" size={10} className="text-purple-400"/> C = Cámara</div>
+                                        <div className="flex items-center gap-1"><Icon name="zap" size={10} className="text-blue-400"/> L = Luz</div>
+                                        <div className="flex items-center gap-1"><div className="w-2 h-2 border border-fuchsia-500 rounded-full bg-fuchsia-500/20"></div> R = Rebote</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="lg:col-span-7 space-y-6">
+                                <div className="border-l-4 border-blue-500 pl-4 bg-slate-800/20 py-2">
+                                    <h2 className="text-2xl font-bold text-white">{current.title}</h2>
+                                    <p className="text-blue-400 text-lg">{current.subtitle}</p>
+                                </div>
+
+                                {/* PROTOCOLO DE TOMAS Y EFECTOS DE LUZ */}
+                                <div className="space-y-4">
+                                    {current.shots_map.map((shot) => (
+                                        <div key={shot.id} className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden relative group hover:border-blue-500/50 transition-all">
+                                            {/* Banda lateral indicadora */}
+                                            <div className={`absolute left-0 top-0 bottom-0 w-1 ${shot.id === 'T1' ? 'bg-blue-500' : 'bg-slate-600'}`}></div>
+                                            
+                                            <div className="p-4 pl-6">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <div>
+                                                        <h3 className="text-white font-bold text-sm flex items-center gap-2">
+                                                            <span className="bg-slate-900 px-2 py-0.5 rounded text-xs border border-slate-600">{shot.id}</span>
+                                                            {shot.label}
+                                                        </h3>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <div className="text-[10px] text-purple-300 font-mono bg-purple-900/30 px-2 py-1 rounded border border-purple-500/30 flex items-center gap-2">
+                                                            <Icon name="camera" size={12}/> {shot.camera.id}: {shot.camera.type}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* NUEVO: Ubicación Exacta */}
+                                                <div className="mb-4 bg-slate-900/30 p-2 rounded border-l-2 border-slate-600">
+                                                    <p className="text-xs text-slate-400">
+                                                        <strong className="text-slate-300 block mb-1 text-[10px] uppercase tracking-wide">Ubicación Exacta & Postura:</strong>
+                                                        {shot.location_detail}
+                                                    </p>
+                                                </div>
+
+                                                <div className="grid md:grid-cols-2 gap-6">
+                                                    <div className="space-y-2">
+                                                        <div className="text-[10px] uppercase tracking-widest text-slate-500 font-bold border-b border-slate-700 pb-1">Esquema de Luz</div>
+                                                        {shot.lights.map(l => (
+                                                            <div key={l.id} className="text-xs text-slate-300 flex items-start gap-2">
+                                                                <span className="text-yellow-500 font-bold min-w-[30px]">{l.id}</span>
+                                                                <div>
+                                                                    <span className="font-bold text-white">{l.label}</span>
+                                                                    {l.target && <span className="text-fuchsia-400 font-semibold"> ➔ Rebote en {l.target.label}</span>}
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                    
+                                                    <div className="bg-slate-900/50 p-3 rounded border border-slate-700/50">
+                                                        <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mb-2 flex items-center gap-2">
+                                                            <Icon name="sun" size={10}/> Efecto en la Modelo
+                                                        </div>
+                                                        <p className="text-xs text-slate-300 leading-relaxed italic">
+                                                            "{shot.effect}"
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
